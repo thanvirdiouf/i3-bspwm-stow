@@ -1,14 +1,24 @@
-#!/usr/bin/env bash
-
-# Launch the installed Pi with the old-terminal keyboard compatibility fix.
-launcher_path=$(readlink -f -- "${BASH_SOURCE[0]}")
-compat_path="${launcher_path%/*}/../lib/pi/keyboard-compat.cjs"
-
-# Keep stdin connected to the terminal; Pi also accepts piped prompts.
-while IFS= read -r pi_path <&3; do
-  [[ "$pi_path" -ef "$launcher_path" ]] && continue
-  exec node --require "$compat_path" "$pi_path" "$@" 3<&-
-done 3< <(type -a -p pi)
-
-printf 'pi: no installed Pi executable found on PATH\n' >&2
-exit 127
+#!/usr/bin/env node
+const fs = require("node:fs"), path = require("node:path");
+const self = fs.statSync(__filename);
+const pi = process.env.PATH.split(":").map(dir => path.resolve(dir, "pi")).find(file => {
+  try {
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || (stat.dev === self.dev && stat.ino === self.ino)) return false;
+    fs.accessSync(file, fs.constants.X_OK);
+    return true;
+  } catch { return false; }
+});
+if (!pi) { console.error("pi: no installed Pi executable found on PATH"); process.exit(127); }
+// Old Kitty/Alacritty versions encode some key releases as duplicate presses.
+// Pi requests flags 7 (disambiguation, event types, alternate keys); use 5
+// instead, preserving enhanced shortcuts without requesting release events.
+const originalWrite = process.stdout.write;
+process.stdout.write = function (chunk, ...args) {
+  if (typeof chunk === "string") {
+    chunk = chunk.replaceAll("\x1b[>7u", "\x1b[>5u");
+  }
+  return originalWrite.call(this, chunk, ...args);
+};
+process.argv[1] = pi;
+require("node:module").runMain();

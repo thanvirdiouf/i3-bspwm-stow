@@ -3,7 +3,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 The theme uses LightDM GTK Greeter with the Dracula palette from
-[Quickshell](../.config/quickshell/Theme.qml), JetBrains Mono Nerd Font, and the
+[Quickshell](../.config/quickshell/shell.qml), JetBrains Mono Nerd Font, and the
 bundled desktop wallpaper. The login card sits to the right of the
 wallpaper portrait. The panel carries the clock and the greeter's native
 session, language, keyboard layout, accessibility, and power controls.
@@ -55,14 +55,13 @@ HDMI to the right of the laptop panel. If HDMI is unplugged, the script uses the
 laptop panel. Check the connector and provider names against `xrandr --query`
 and `xrandr --listproviders` when setting this up on another machine.
 
-i3 runs the checked-in script through its Stow wrapper until a system copy is
-installed. To apply the same layout at the login screen, install the script
+i3 runs `~/.local/bin/display-profile`, which uses the system copy when installed. To apply the same layout at the login screen, install the script
 and LightDM seat setting from the repository root. If `lightdm --show-config`
 already lists `display-setup-script=/etc/lightdm/display-profile.sh`, only the
 first command is needed.
 
 ```sh
-sudo install -D -m 0755 system/lightdm/display-profile.sh /etc/lightdm/display-profile.sh
+sudo install -D -m 0755 .local/bin/display-profile /etc/lightdm/display-profile.sh
 sudo install -D -m 0644 system/lightdm/91-display-profile.conf /etc/lightdm/lightdm.conf.d/91-display-profile.conf
 ```
 

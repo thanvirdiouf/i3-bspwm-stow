@@ -37,6 +37,37 @@ class ControlPath(unittest.TestCase):
                              ["ipc", "--path", str(linked / "shell.qml"), "call", "desktop", "monitor"])
 
 
+class DesktopCommands(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.env = dict(os.environ, PATH=f"{self.base}:/usr/bin:/bin", XDG_RUNTIME_DIR=temp.name,
+                        XDG_CACHE_HOME=temp.name, PYTHONPYCACHEPREFIX="")
+
+    def stub(self, name, body):
+        command = self.base / name
+        command.write_text("#!/bin/sh\n" + body + "\n")
+        command.chmod(0o755)
+
+    def test_kitty_forwards_arguments_after_command_name(self):
+        self.stub("kitty", 'printf "%s\\n" "$@"')
+        args = ["sh", SHELL / "control.sh", "kitty", "--title", "A B"]
+        self.assertEqual(subprocess.check_output(args, env=self.env, text=True).splitlines(),
+                         ["-o", "env=PYTHONPYCACHEPREFIX", "--title", "A B"])
+
+    def test_external_brightness_reads_only_valid_vcp_values(self):
+        self.stub("ddcutil", 'printf "%s\\n" "VCP 10 C unknown" "VCP 12 C 23" "VCP 10 C 62 100"')
+        args = ["bash", SHELL / "control.sh", "brightness"]
+        self.assertEqual(subprocess.check_output(args, env=self.env, text=True), "62\n")
+
+    def test_window_rules_without_native_build(self):
+        self.stub("xprop", """echo 'WM_NAME = "Spectre · Workspaces"'""")
+        args = [ROOT / ".config/bspwm/native.sh", "0x42", "kitty", "instance", ""]
+        self.assertEqual(subprocess.check_output(args, env=self.env, text=True),
+                         "state=floating center=on border=off layer=above\n")
+
+
 class LockHandoff(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

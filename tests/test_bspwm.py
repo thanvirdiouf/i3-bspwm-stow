@@ -14,9 +14,8 @@ def load(name, path):
     return module
 
 
-rules = load('bspwm_rules', '.config/bspwm/rules.py')
-state = load('bspwm_state', '.config/quickshell/bspwm-state.py')
-actions = load('bspwm_actions', '.config/bspwm/actions.py')
+rules = state = load('bspwm_state', '.config/quickshell/desktop.py')
+actions = load('bspwm_actions', '.local/lib/workspaces.py')
 
 
 class BspwmExperience(unittest.TestCase):

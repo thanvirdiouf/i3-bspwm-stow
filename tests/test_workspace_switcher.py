@@ -16,9 +16,8 @@ def load(name, path):
     return module
 
 
-modifier = load('super_release', '.config/quickshell/super-release.py')
-state = load('switcher_state', '.config/quickshell/bspwm-state.py')
-scroll = load('workspace_scroll', '.local/lib/workspace_scroll.py')
+modifier = state = load('switcher_state', '.config/quickshell/desktop.py')
+scroll = load('workspace_scroll', '.local/lib/workspaces.py')
 
 
 class WorkspaceSwitcher(unittest.TestCase):

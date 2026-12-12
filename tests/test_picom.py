@@ -9,7 +9,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ROOT / ".config/picom/start.sh"
+LAUNCHER = ROOT / ".config/quickshell/control.sh"
+CONFIG = ROOT / ".config/picom"
 
 
 class CompositorLauncher(unittest.TestCase):
@@ -32,7 +33,7 @@ class CompositorLauncher(unittest.TestCase):
                         f"print(json.dumps([{label!r}, *sys.argv[1:]]))\n")
 
     def launch(self):
-        result = subprocess.run(["sh", str(LAUNCHER), "--daemon"], env=self.env,
+        result = subprocess.run(["sh", str(LAUNCHER), "picom", "--daemon"], env=self.env,
                                 capture_output=True, text=True, check=True, timeout=5)
         return json.loads(result.stdout)
 
@@ -47,12 +48,12 @@ class CompositorLauncher(unittest.TestCase):
                         "import os, sys\nos.environ['PICOM_TEST_GL'] = 'enabled'\n"
                         "os.execv(sys.argv[1], sys.argv[1:])\n")
         result = self.launch()
-        self.assertEqual(result, ["upstream", "--config", str(LAUNCHER.parent / "picom.conf"), "--daemon"])
+        self.assertEqual(result, ["upstream", "--config", str(CONFIG / "picom.conf"), "--daemon"])
 
     def test_path_picom_without_nixgl_runs_directly(self):
         self.picom(self.bin / "picom", "distribution")
         self.assertEqual(self.launch(),
-                         ["distribution", "--config", str(LAUNCHER.parent / "picom.conf"), "--daemon"])
+                         ["distribution", "--config", str(CONFIG / "picom.conf"), "--daemon"])
 
     def test_first_picom_on_path_wins(self):
         preferred = self.base / "profile/bin"
@@ -64,11 +65,11 @@ class CompositorLauncher(unittest.TestCase):
     def test_distribution_v10_uses_legacy_config(self):
         self.picom(self.bin / "picom", "distribution", version="v10")
         self.assertEqual(self.launch(),
-                         ["distribution", "--config", str(LAUNCHER.parent / "legacy.conf"), "--daemon"])
+                         ["distribution", "--config", str(CONFIG / "legacy.conf"), "--daemon"])
 
     def test_unknown_version_fails_before_starting_compositor(self):
         self.picom(self.bin / "picom", "unknown", version="unknown")
-        result = subprocess.run(["sh", str(LAUNCHER)], env=self.env,
+        result = subprocess.run(["sh", str(LAUNCHER), "picom"], env=self.env,
                                 capture_output=True, text=True, timeout=5)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Cannot determine Picom version", result.stderr)

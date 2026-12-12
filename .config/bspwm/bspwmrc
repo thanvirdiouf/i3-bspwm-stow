@@ -1,41 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Native longest-side insertion supplies the familiar dwindle experience.
-# Some bspc setters return 1 for a no-op (for example monocle on an empty tree).
-# Apply all preferences rather than aborting midway through a reload.
+# Some no-op settings return 1. Always finish applying the configuration.
 set -u
-config_dir=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
-bspc config border_width 3
-bspc config window_gap 10
-bspc config normal_border_color '#694b8a'
-bspc config active_border_color '#694b8a'
-bspc config focused_border_color '#bd93f9'
-bspc config presel_feedback_color '#bd93f9'
-bspc config split_ratio 0.5
-bspc config automatic_scheme longest_side
-bspc config initial_polarity second_child
-bspc config removal_adjustment true
-bspc config focus_follows_pointer true
-bspc config pointer_follows_focus false
-bspc config pointer_follows_monitor false
-bspc config pointer_modifier mod4
-bspc config pointer_action1 move
-bspc config pointer_action2 resize_side
-bspc config pointer_action3 resize_corner
-bspc config borderless_monocle false
-bspc config gapless_monocle false
-bspc config single_monocle false
-bspc config honor_size_hints false
-# Quickshell reserves its height on each monitor while the bar is running.
-bspc config ignore_ewmh_struts true
-bspc config bottom_padding 0
-bspc config left_padding 0
-bspc config right_padding 0
-bspc config external_rules_command "$config_dir/native.sh"
-python3 "$config_dir/actions.py" desktops || exit 1
-# The launcher uses the Python helpers until the native build is available.
+config_dir=$(dirname -- "$(readlink -f -- "$0")")
+set -- border_width 3 window_gap 10 normal_border_color '#694b8a' active_border_color '#694b8a' \
+    focused_border_color '#bd93f9' presel_feedback_color '#bd93f9' split_ratio 0.5 automatic_scheme longest_side \
+    initial_polarity second_child removal_adjustment true focus_follows_pointer true pointer_follows_focus false \
+    pointer_follows_monitor false pointer_modifier mod4 pointer_action1 move pointer_action2 resize_side pointer_action3 resize_corner \
+    borderless_monocle false gapless_monocle false single_monocle false honor_size_hints false ignore_ewmh_struts true \
+    bottom_padding 0 left_padding 0 right_padding 0 external_rules_command "$config_dir/native.sh"
+while [ "$#" -gt 0 ]; do bspc config "$1" "$2"; shift 2; done
+python3 -S "$config_dir/../../.local/lib/workspaces.py" desktops || exit 1
 "$config_dir/native.sh" build </dev/null >/dev/null 2>&1 &
-# Reloads only reapply settings. The session owner prevents duplicate daemons.
-if [ "${SPECTRE_BSPWM_TEST:-0}" != 1 ]; then
-    python3 "$config_dir/session.py" >/dev/null 2>&1 &
-fi
+if [ "${SPECTRE_BSPWM_TEST:-0}" != 1 ]; then python3 -S "$config_dir/../../.local/lib/workspaces.py" session >/dev/null 2>&1 & fi

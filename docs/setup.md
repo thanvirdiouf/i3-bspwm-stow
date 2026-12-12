@@ -18,22 +18,27 @@
 │   ├── mpv                     # Media player keybindings
 │   ├── nvim                    # Neovim / LazyVim configuration
 │   ├── picom                   # Compositor configuration
-│   ├── polybar                 # Status bar and external-monitor brightness script
-│   ├── quickshell              # Dracula bar and live resource monitor for i3/X11
-│   ├── rofi                    # Launcher theme, background, and power menu
+│   ├── polybar                 # Optional status bar
+│   ├── quickshell              # Desktop controls, bar and live resource monitor
+│   ├── rofi                    # Launcher theme and background
 │   └── xdg-desktop-portal      # Desktop portal configuration
 ├── docs                        # Setup guide and screenshots
 ├── system/lightdm              # Login theme and shared monitor layout
 └── .local
     ├── bin                     # Local executable directory
+    ├── lib/workspaces.py       # i3 tiling, bspwm session and workspace shortcuts
     ├── opt/ast-grep             # Bundled ast-grep executables
     └── share
         ├── fonts               # Agave and JetBrains Mono Nerd Fonts
         └── nvim                # Local Neovim data
 ```
 
-Some directories may be local or untracked. Git records files, so empty
-directories such as `.local/bin` will not appear in a fresh clone.
+The window managers and both bars share `.config/quickshell/control.sh`.
+Use `bash ~/.config/quickshell/control.sh` followed by a command such as
+`kitty`, `power`, `brightness` or `battery`. The IPC commands `launcher`,
+`monitor`, `workspaceNext` and `workspacePrevious` still work with `sh`.
+The Python entry point in the same directory handles X11 window rules,
+workspace previews, tray actions, Super release and the wake lock.
 
 ## Setup
 
@@ -61,7 +66,7 @@ APT installs the packages' library dependencies automatically.
 | `i3-wm` | Window manager; also supplies `i3-msg` and `i3-nagbar`. |
 | `bspwm`, `sxhkd`, `x11-utils` | Alternative session, hotkeys, and X11 window-property rules; see [bspwm.md](bspwm.md). |
 | `polybar` | Optional fallback bar. |
-| `rofi` | Application launcher, wallpaper picker, and `greenpower.sh` power menu. |
+| `rofi` | Application launcher, wallpaper picker, and `control.sh power` power menu. |
 | `picom` | Distribution compositor fallback; smooth tiling uses upstream Picom 13 via Nix (see below). |
 | `kitty`, `thunar`, `mpv` | Terminal and file-manager shortcuts; configured media player. |
 | `dex` | Starts XDG autostart applications when i3 starts. |
@@ -135,13 +140,13 @@ the command above alone does not satisfy these editor version requirements.
 - **Session utilities:** `xinit` is optional if you start X11 with `startx`
   instead of a display manager. `libpam-gnome-keyring` is optional for keyring
   unlocking at login; `tree` is used by the maintenance example below.
-- **Compositor startup:** both sessions launch `.config/picom/start.sh`, which
+- **Compositor startup:** both sessions launch `sh ~/.config/quickshell/control.sh picom`, which
   resolves `picom` from `PATH`, preferring the regular Nix profile when it is
   before the distribution binaries. The included `autostart/picom.desktop`
   overrides the distribution's plain Picom autostart, preventing it from racing
   with the nixGL-wrapped session launcher. Disable any additional custom Picom
   autostarts too.
-- **Monitor access:** `.config/polybar/monitor-brightness.sh` hardcodes I2C bus
+- **Monitor access:** the `brightness` command in `.config/quickshell/control.sh` hardcodes I2C bus
   `3`. Adjust it for your display, enable DDC/CI on the monitor, and ensure your
   user can access the appropriate `/dev/i2c-*` device (with `i2c-dev` loaded).
 - **Authentication agent:** check the hardcoded
@@ -175,14 +180,14 @@ packages. The version validated on this machine is **v13**. Upgrades take effect
 including at your next login. Keep the Nix profile's `bin` directory before
 `/usr/bin` in `PATH`, so it takes precedence over the APT package.
 
-At login, i3 starts `start.sh`, which selects `picom` from `PATH` and uses nixGL
+At login, i3 starts `control.sh picom`, which selects `picom` from `PATH` and uses nixGL
 to reach the host graphics driver. If the profile package is absent, `PATH` can
 select the distribution fallback, which keeps the theme and lockscreen but has no
 geometry animation. Only one compositor can own a display. To start manually,
 first stop its existing compositor, then run:
 
 ```sh
-sh "$HOME/.config/picom/start.sh" --daemon
+sh "$HOME/.config/quickshell/control.sh" picom --daemon
 ```
 
 Check the selected build with `command -v picom` and `picom --version`. Plain
@@ -199,7 +204,8 @@ own animations and authentication feedback are retained. Fullscreen windows
 remain square-cornered.
 
 The launcher selects modern `picom.conf` for Picom 12+ or `legacy.conf` for
-older versions. Both include `common.conf` for the shared visual settings.
+older versions. The legacy file includes `picom.conf` to reuse its visual settings.
+Picom 10 ignores the newer rules list.
 The modern configuration uses only `rules` and untyped `WM_CLASS` matches;
 the fallback retains the exclusion lists and shader syntax required by Picom 10.
 This avoids deprecated syntax and conflicting-rule warnings on Picom 13 while
@@ -216,10 +222,10 @@ intermediate tile positions and sizes, with no compositor rendering errors.
 The default session uses Quickshell. The config in `.config/quickshell`
 was tested with **Quickshell 0.3.2** under i3/X11 and bspwm in Xephyr using `nixGL quickshell`.
 It uses the same Dracula colors as i3/Rofi, rounded surfaces, and the bundled
-JetBrains Mono Nerd Font. Edit `Theme.qml` for colors, sizing, and spacing.
+JetBrains Mono Nerd Font. Edit `desktopTheme` in `shell.qml` for colors, sizing, and spacing.
 Symbolic and known system-status tray icons use a light treatment for contrast.
 Custom application icons, including ChatGPT and XDM, retain their original colors.
-Edit `lightTrayItemIds` in `Theme.qml` to choose which status items are lightened,
+Edit `lightTrayItemIds` in `shell.qml` to choose which status items are lightened,
 or set `lightTrayIcons` to `false` to restore all original colors.
 The Qt cursor uses **Bibata-Modern-Ice**, matching GTK. Install that cursor theme
 under `/usr/share/icons` or `/usr/local/share/icons`, or adjust the `XCURSOR_THEME`
@@ -243,14 +249,14 @@ nixGL quickshell --no-duplicate
 
 Quickshell starts automatically at login. Each monitor gets a full-width,
 borderless top bar that stays visible and leaves keyboard focus with the
-active window. The bar height is 28 pixels, set by `barHeight` in `Theme.qml`.
+active window. The bar height is 28 pixels, set by `barHeight` in `shell.qml`.
 i3 reserves that space through the dock, so keep `gaps top 0`. In bspwm the
 shell sets each monitor's top padding to the bar height and clears it on exit.
 
 The bspwm session also binds **Super+Tab** to a Quickshell workspace switcher.
 Hold Super to cycle recently used occupied workspaces, then release it to commit;
 Shift reverses and Escape cancels. Its colors and rounded cards use the same
-`Theme.qml`. See the [switcher and independent wheel controls](bspwm.md#quickshell-workspace-switcher)
+`shell.qml`. See the [switcher and independent wheel controls](bspwm.md#quickshell-workspace-switcher)
 for the complete behavior.
 
 For the Polybar fallback, stop Quickshell, swap the commented startup lines in
@@ -275,7 +281,7 @@ polybar --reload --config="$HOME/.config/polybar/config.ini" example
 | Power icon | Open the existing Rofi power menu with its confirmation prompts. |
 
 The bar appears on each connected screen. Laptop panels use `brightnessctl`;
-external displays reuse `.config/polybar/monitor-brightness.sh`, including its
+external displays reuse the `brightness` command in `.config/quickshell/control.sh`, including its
 machine-specific **I2C bus 3** setting and lock. Change that helper for a
 different monitor; multiple external displays need a helper per display.
 
@@ -289,7 +295,7 @@ Use a distribution-provided `xembedsniproxy` / `xembed-sni-proxy` on `PATH`, or
 install the small user-local copy on Debian/Ubuntu/Mint:
 
 ```sh
-bash "$HOME/.config/quickshell/install-tray-bridge.sh"
+bash "$HOME/.config/quickshell/control.sh" install-tray-bridge
 ```
 
 The installer downloads the configured APT repository's `plasma-workspace`
@@ -301,7 +307,7 @@ binary. Re-run the installer to update it. Missing libraries are listed rather
 than installed automatically.
 
 The launcher keeps the system Qt 5 bridge's library/plugin paths separate from
-Nix's Qt 6 Quickshell runtime. `tray-action.py` uses Python's standard library
+Nix's Qt 6 Quickshell runtime. `desktop.py tray` uses Python's standard library
 and `busctl` to forward legacy clicks at the icon's screen position, including
 native right-click menus which do not expose a DBusMenu handle. Existing applet
 startup commands can remain unchanged.
@@ -329,7 +335,7 @@ python3 -m venv "$HOME/.local/share/nvim/venv"
 
 Lazy.nvim downloads the Lua plugins on first launch; Mason manages configured
 language servers and formatters. Their runtime dependencies depend on the tools
-you enable. Local plugin settings live in `.config/nvim/lua/plugins/overrides.lua`.
+you enable. Local plugin settings live in `.config/nvim/init.lua`.
 Nerd Fonts and ast-grep executables are already bundled in this repository.
 
 ### Link the dotfiles
@@ -361,6 +367,9 @@ files. The ignore rules exclude repository metadata, local tool directories,
 documentation, tests, and Neovim runtime data. `.gitignore` controls Git tracking;
 Stow does not use it to decide what to link.
 
+When upgrading a checkout linked file by file, use the same ignore options
+with `stow --restow` to refresh links. Directory links pick up the new paths
+automatically. Start a new desktop session to load the updated shortcuts.
 If Stow reports a conflict, inspect and back up the existing target file, then
 move it out of the way before retrying. Avoid using `--adopt` casually: it moves
 existing target files into this repository and can replace its configurations.
@@ -372,6 +381,12 @@ Install the editor dependencies and compatible versions described above before
 starting Neovim.
 
 ### Fonts
+
+The nine native TrueType collections (`.ttc`) group the weights and styles
+of each Nerd Font variant. The separate JetBrains Mono Regular `.ttf` is used
+by [LightDM](lightdm.md). Fontconfig reads these files directly. To update
+a family, replace its collection with the new version and avoid installing
+a second copy of the same faces.
 
 After linking the fonts, refresh the font cache if Fontconfig is installed:
 
@@ -394,7 +409,7 @@ configuration, press **Super+Shift+C** to reload it.
 
 ### i3 dwindle layout
 
-The i3 config starts `.config/i3/dwindle.py` automatically (Python 3, no extra
+The i3 config starts `.local/lib/workspaces.py dwindle` automatically (Python 3, no extra
 packages). New tiled windows divide the focused tile along its longer edge,
 creating nested splits. Existing windows are not rearranged. Floating windows,
 fullscreen containers, and tabbed/stacked layouts are left alone.
@@ -416,7 +431,7 @@ by the usage of each sibling thread with its Linux CPU number. A dash marks a mi
 sensor is available, its temperature appears on a separate line.
 
 **Super+F12** and a click on the percentages toggle the Quickshell system monitor. It
-shares the bar's `Theme.qml`: Dracula surfaces, purple outlines, rounded corners,
+shares the bar's `shell.qml`: Dracula surfaces, purple outlines, rounded corners,
 and JetBrains Mono Nerd Font. i3 floats and centers the window. Press **Escape**
 or its close button to dismiss it. If Quickshell is stopped, its shortcut
 displays a notice.
