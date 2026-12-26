@@ -63,6 +63,10 @@ XF86Audio{Raise,Lower}Volume
     pactl set-sink-volume @DEFAULT_SINK@ {+,-}10%
 XF86Audio{_,Mic}Mute
     pactl {set-sink-mute @DEFAULT_SINK@,set-source-mute @DEFAULT_SOURCE@} toggle
+XF86AudioPlay
+    playerctld daemon >/dev/null; playerctl play-pause
+XF86AudioPause
+    playerctld daemon >/dev/null; playerctl pause
 XF86MonBrightness{Up,Down}
     brightnessctl --class=backlight --min-value=1 set {+10%,10%-}
 {_,shift + }@Print
