@@ -29,3 +29,21 @@ __pycache__/
 /.config/nvim/**/foo.*
 /.config/nvim/**/*.log
 /.config/nvim/**/data
+
+# Locally installed runtimes and developer tools
+/.local/bin/bun
+/.local/bin/bunx
+/.local/bin/buadive
+/.local/bin/buadive-sandbox-test
+/.local/bin/colab
+/.local/bin/gitnexus
+/.local/bin/gitnexus-index
+/.local/bin/kaggle
+/.local/bin/mstack-local
+/.local/bin/strata
+
+# MCPFS installation and build artifacts
+/.local/bin/mcpfs
+/.local/bin/mcpfs-fusefs
+/.local/bin/mcpfs-virtiofs
+/.local/opt/mcpfs/
