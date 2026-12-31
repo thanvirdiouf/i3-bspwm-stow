@@ -82,6 +82,8 @@ show the idle and simulated typing states.
 
 ## What's included
 
+- **Thunar:** Dracula file and sidebar panes, rounded controls, and purple selections.
+
 - **i3:** dwindle autotiling, gaps, and rounded purple borders.
 - **bspwm + sxhkd:** an alternative session with native longest-side tiling and the same applications, shortcuts, Quickshell bar, and lockscreen. See the [bspwm guide](docs/bspwm.md).
 - **Picom + kitty:** animated tile resizing with upstream Picom 13, blur, shadows, and Catppuccin Mocha terminal colors.

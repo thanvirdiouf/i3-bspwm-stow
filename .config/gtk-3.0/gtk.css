@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Match the Dracula palette in Quickshell, Rofi, and the window borders. */
+@define-color thunar_base #282a36;
+@define-color thunar_inset #21222c;
+@define-color thunar_hover #44475a;
+@define-color thunar_text #f8f8f2;
+@define-color thunar_muted #a4abc3;
+@define-color thunar_accent #bd93f9;
+@define-color thunar_border #694b8a;
+
+.thunar,
+.thunar menubar,
+.thunar toolbar,
+.thunar statusbar,
+.thunar notebook > header {
+    background: @thunar_base;
+    color: @thunar_text;
+    border-color: @thunar_border;
+    box-shadow: none;
+}
+
+.thunar .sidebar,
+.thunar .sidebar .view,
+.thunar .standard-view .view,
+.thunar entry {
+    background: @thunar_inset;
+    color: @thunar_text;
+}
+
+.thunar statusbar label {
+    color: @thunar_muted;
+}
+
+.thunar toolbar button,
+.thunar .path-bar button,
+.thunar notebook > header tab,
+.thunar entry {
+    border-radius: 7px;
+    border-color: transparent;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar toolbar button:hover,
+.thunar .path-bar button:hover,
+.thunar menubar > menuitem:hover,
+.thunar .sidebar .view:hover,
+.thunar .standard-view .view:hover {
+    background: @thunar_hover;
+    color: @thunar_text;
+}
+
+.thunar .standard-view .view:selected,
+.thunar .sidebar .view:selected,
+.thunar .path-bar button:checked,
+.thunar entry selection {
+    background: @thunar_accent;
+    color: @thunar_inset;
+}
+
+.thunar notebook > header tab:checked {
+    background: @thunar_hover;
+    color: @thunar_accent;
+    box-shadow: inset 0 -2px @thunar_accent;
+}
+
+.thunar entry:focus,
+.thunar toolbar button:focus,
+.thunar .path-bar button:focus {
+    border-color: @thunar_accent;
+}
