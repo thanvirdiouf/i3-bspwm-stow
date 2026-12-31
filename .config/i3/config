@@ -15,7 +15,7 @@ bindsym $mod+Shift+d $run i3-msg -t send_tick dwindle-toggle
 $run xss-lock --transfer-sleep-lock -- "$HOME/.config/i3/lock.sh"
 bindsym $mod+l $run "$HOME/.config/i3/lock.sh"
 exec_always --no-startup-id python3 "$HOME/.local/bin/wallpaper-switcher" --restore
-$run nixGL quickshell --no-duplicate
+$run sh "$HOME/.config/quickshell/control.sh" bar
 $run sh "$HOME/.config/quickshell/control.sh" picom
 # To use Polybar, replace the Quickshell line above and set gaps top 38.
 # exec --no-startup-id polybar --reload --config="$HOME/.config/polybar/config.ini" example

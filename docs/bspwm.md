@@ -30,13 +30,13 @@ Super-release helpers when Cargo is available (Rust 1.89 or newer). The build
 installs one binary with three hard-linked command names under `${XDG_CACHE_HOME:-$HOME/.cache}/spectre-desktop-helpers`.
 The launcher uses the Python helpers until a build succeeds. To build ahead of
 login or see compiler diagnostics, run `~/.config/bspwm/native.sh build`.
-`~/.local/lib/workspaces.py session` starts sxhkd, Picom from the Nix profile, Quickshell, xss-lock,
+`~/.local/lib/workspaces.py session` starts sxhkd, Picom and Quickshell from Guix Home, xss-lock,
 network and KDE Connect applets, the policy agent, XDG autostarts, and wallpaper.
 A per-user/per-display lock prevents duplicate starts on config reload or WM
 restart. The owned long-running processes are stopped when the WM exits.
 The Stow-linked `autostart/picom.desktop` disables the distribution's duplicate
 plain Picom autostart. Only the session's `quickshell/control.sh picom` launches the compositor,
-using nixGL for the Nix package's host-driver access.
+preferring the [Guix Home profile](guix.md).
 Its log is `$XDG_RUNTIME_DIR/spectre-bspwm-<uid>-<DISPLAY>.log` (or `/tmp` if the
 runtime directory is unset). Display names containing `/` use `_` in the filename.
 

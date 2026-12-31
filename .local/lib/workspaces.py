@@ -170,7 +170,7 @@ def session():
         children = []; commands = [['python3', '-S', __file__, 'monitors'],
             ['sh', '-c', 'export SXHKD_PID=$$ SXHKD_SHELL=/bin/sh; exec sxhkd -c "$1"', 'sxhkd', str(config / 'sxhkd/sxhkdrc')],
             ['sh', str(config / 'quickshell/control.sh'), 'picom'],
-            ['nixGL', 'quickshell', '--no-duplicate'], ['xss-lock', '--transfer-sleep-lock', '--', str(config / 'i3/lock.sh')],
+            ['sh', str(config / 'quickshell/control.sh'), 'bar'], ['xss-lock', '--transfer-sleep-lock', '--', str(config / 'i3/lock.sh')],
             ['nm-applet'], ['kdeconnect-indicator'], ['/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1'],
             ['dex', '--autostart', '--environment', 'bspwm'], [str(Path.home() / '.local/bin/wallpaper-switcher'), '--restore']]
         signal.signal(signal.SIGTERM, stop)

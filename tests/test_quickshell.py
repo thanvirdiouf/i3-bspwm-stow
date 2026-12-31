@@ -30,7 +30,7 @@ class ControlPath(unittest.TestCase):
             quickshell.write_text(f"#!{sys.executable}\nimport json,sys\nfrom pathlib import Path\n"
                                   f"Path({str(capture)!r}).write_text(json.dumps(sys.argv[1:]))\n")
             quickshell.chmod(0o755)
-            env = dict(os.environ, PATH=str(binary) + ":" + os.environ["PATH"])
+            env = dict(os.environ, HOME=str(base), PATH=str(binary) + ":" + os.environ["PATH"])
             subprocess.run(["sh", str(linked / "control.sh"), "monitor"], env=env,
                            check=True, capture_output=True, timeout=5)
             self.assertEqual(json.loads(capture.read_text()),

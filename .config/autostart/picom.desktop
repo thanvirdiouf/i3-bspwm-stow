@@ -2,6 +2,6 @@
 [Desktop Entry]
 Type=Application
 Name=Picom (managed by window-manager startup)
-# Override the distribution's picom.desktop. Both WM sessions start the Nix
-# package through control.sh picom with nixGL; a plain XDG launch races with it.
+# Override the distribution's picom.desktop. Both WM sessions start Picom
+# through control.sh picom; a plain XDG launch races with it.
 Hidden=true

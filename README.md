@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-My Linux/X11 desktop, with i3 and bspwm sessions, managed with GNU Stow.
+My Linux desktop uses [Guix Home for Hyprland](docs/guix.md) and GNU Stow for the i3 and bspwm X11 sessions.
 
 ![i3 desktop with the full-width Quickshell bar and a translucent Kitty terminal](docs/screenshots/desktop.png)
 
@@ -19,7 +19,7 @@ Rofi launcher.
 
 ![Quickshell bar showing workspaces, the focused window, clock, CPU, and RAM](docs/screenshots/quickshell.png)
 
-Run with `nixGL quickshell`. See the [Quickshell setup notes](docs/setup.md#quickshell)
+Run with `sh ~/.config/quickshell/control.sh bar`. See the [Quickshell setup notes](docs/setup.md#quickshell)
 for dependencies, the legacy tray bridge, and switching back to Polybar.
 
 ## Workspace switcher

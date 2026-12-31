@@ -20,7 +20,7 @@ class CompositorLauncher(unittest.TestCase):
         self.base = Path(self.directory.name)
         self.bin = self.base / "bin"
         self.bin.mkdir()
-        self.env = dict(os.environ, PATH=str(self.bin) + ":/usr/bin:/bin")
+        self.env = dict(os.environ, HOME=str(self.base), PATH=str(self.bin) + ":/usr/bin:/bin")
 
     def executable(self, path, source):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -37,18 +37,17 @@ class CompositorLauncher(unittest.TestCase):
                                 capture_output=True, text=True, check=True, timeout=5)
         return json.loads(result.stdout)
 
-    def test_path_picom_uses_nixgl_and_forwards_config_and_arguments(self):
-        modern = self.bin / "picom"
-        self.executable(modern,
-                        "import json, os, sys\n"
-                        "if sys.argv[1:] == ['--version']: print('v13'); sys.exit(0)\n"
-                        "assert os.environ.get('PICOM_TEST_GL') == 'enabled'\n"
-                        "print(json.dumps(['upstream', *sys.argv[1:]]))\n")
-        self.executable(self.bin / "nixGL",
-                        "import os, sys\nos.environ['PICOM_TEST_GL'] = 'enabled'\n"
-                        "os.execv(sys.argv[1], sys.argv[1:])\n")
-        result = self.launch()
-        self.assertEqual(result, ["upstream", "--config", str(CONFIG / "picom.conf"), "--daemon"])
+    def test_guix_wins_without_gl_wrapper(self):
+        self.picom(self.base / ".guix-home/profile/bin/picom", "guix")
+        self.picom(self.bin / "picom", "old")
+        self.executable(self.bin / "nixGL", "raise SystemExit(1)")
+        self.assertEqual(self.launch(), ["guix", "--config", str(CONFIG / "picom.conf"), "--daemon"])
+
+    def test_bar_uses_guix_quickshell(self):
+        self.executable(self.base / ".guix-home/profile/bin/quickshell",
+                        "import sys; print(*sys.argv[1:])")
+        result = subprocess.check_output(["sh", str(LAUNCHER), "bar"], env=self.env, text=True)
+        self.assertEqual(result.strip(), "--no-duplicate")
 
     def test_path_picom_without_nixgl_runs_directly(self):
         self.picom(self.bin / "picom", "distribution")

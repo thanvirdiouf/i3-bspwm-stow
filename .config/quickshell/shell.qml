@@ -4,7 +4,7 @@
 //@ pragma Env XCURSOR_THEME = Bibata-Modern-Ice
 //@ pragma Env XCURSOR_PATH = /usr/share/icons:/usr/local/share/icons
 // SPDX-License-Identifier: GPL-3.0-or-later
-// i3/bspwm X11 desktop bar. Run with: nixGL quickshell
+// i3/bspwm X11 desktop bar. Run with: sh ~/.config/quickshell/control.sh bar
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Effects

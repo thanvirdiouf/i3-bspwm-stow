@@ -1,7 +1,21 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Preserve the Stow symlink path used by i3 for Quickshell IPC.
+# Keep X11 usable before the first Guix activation or after rollback.
 case "${1:-}" in
+    bar|monitor|workspaceNext|workspacePrevious|picom)
+        if [ -d "$HOME/.guix-home/profile/bin" ]; then
+            PATH="$HOME/.guix-home/profile/bin:$PATH"
+        fi ;;
+esac
+run_graphical() {
+    case "$(readlink -f "$(command -v "$1")")" in
+        /nix/store/*) exec nixGL "$@" ;;
+        *) exec "$@" ;;
+    esac
+}
+case "${1:-}" in
+    bar) run_graphical quickshell --no-duplicate ;;
     launcher) exec rofi -show drun ;;
     monitor|workspaceNext|workspacePrevious)
         config_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -L)
@@ -16,8 +30,7 @@ case "${1:-}" in
             '') printf '%s\n' "Cannot determine Picom version: $compositor" >&2; exit 1 ;;
             *) if [ "$major" -lt 12 ]; then config="$config_dir/legacy.conf"; fi ;;
         esac
-        if command -v nixGL >/dev/null 2>&1; then exec nixGL "$compositor" --config "$config" "$@"; fi
-        exec "$compositor" --config "$config" "$@" ;;
+        run_graphical "$compositor" --config "$config" "$@" ;;
     kitty) shift
         if [ -n "${PYTHONPYCACHEPREFIX:-}" ]; then exec kitty "$@"; fi
         # The distro package lacks the optimized bytecode Kitty requests on startup.
@@ -109,7 +122,7 @@ case $command in
         bridge=$(command -v xembedsniproxy || command -v xembed-sni-proxy || true)
         if [[ -z "$bridge" ]]; then bridge="${XDG_DATA_HOME:-$HOME/.local/share}/quickshell/xembed-sni-proxy/xembedsniproxy"; fi
         if [[ ! -x "$bridge" ]]; then printf '%s\n' 'Legacy tray bridge missing: run bash ~/.config/quickshell/control.sh install-tray-bridge' >&2; exit 1; fi
-        # Isolate the system Qt 5 bridge from Nix Qt 6.
+        # Isolate the system Qt 5 bridge from Quickshell Qt 6.
         exec env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH -u QML2_IMPORT_PATH -u QML_IMPORT_PATH -u LD_LIBRARY_PATH "$bridge" ;;
     install-tray-bridge)
         set -euo pipefail
@@ -140,5 +153,5 @@ case $command in
         install -m 644 "$temporary/package/usr/share/doc/plasma-workspace/copyright" "$destination/copyright"
         dpkg-deb --field "$archive" Package Version Architecture > "$destination/package.txt"
         printf 'Installed tray bridge at %s\n' "$destination/xembedsniproxy" ;;
-    *) printf '%s\n' 'Usage: control.sh launcher|monitor|workspaceNext|workspacePrevious|picom|kitty|resources|power|battery|brightness|tray-bridge|install-tray-bridge' >&2; exit 2 ;;
+    *) printf '%s\n' 'Usage: control.sh bar|launcher|monitor|workspaceNext|workspacePrevious|picom|kitty|resources|power|battery|brightness|tray-bridge|install-tray-bridge' >&2; exit 2 ;;
 esac

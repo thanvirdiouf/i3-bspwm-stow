@@ -67,7 +67,7 @@ APT installs the packages' library dependencies automatically.
 | `bspwm`, `sxhkd`, `x11-utils` | Alternative session, hotkeys, and X11 window-property rules; see [bspwm.md](bspwm.md). |
 | `polybar` | Optional fallback bar. |
 | `rofi` | Application launcher, wallpaper picker, and `control.sh power` power menu. |
-| `picom` | Distribution compositor fallback; smooth tiling uses upstream Picom 13 via Nix (see below). |
+| `picom` | Distribution compositor fallback; smooth tiling uses upstream Picom 13 via Guix Home (see below). |
 | `kitty`, `thunar`, `mpv` | Terminal and file-manager shortcuts; configured media player. |
 | `dex` | Starts XDG autostart applications when i3 starts. |
 | `xss-lock`, `i3lock` | Screen locking, including before suspend. |
@@ -141,11 +141,8 @@ the command above alone does not satisfy these editor version requirements.
   instead of a display manager. `libpam-gnome-keyring` is optional for keyring
   unlocking at login; `tree` is used by the maintenance example below.
 - **Compositor startup:** both sessions launch `sh ~/.config/quickshell/control.sh picom`, which
-  resolves `picom` from `PATH`, preferring the regular Nix profile when it is
-  before the distribution binaries. The included `autostart/picom.desktop`
-  overrides the distribution's plain Picom autostart, preventing it from racing
-  with the nixGL-wrapped session launcher. Disable any additional custom Picom
-  autostarts too.
+  prefers Guix Home's Picom. The included `autostart/picom.desktop` prevents
+  a second compositor from starting through XDG autostart.
 - **Monitor access:** the `brightness` command in `.config/quickshell/control.sh` hardcodes I2C bus
   `3`. Adjust it for your display, enable DDC/CI on the monitor, and ensure your
   user can access the appropriate `/dev/i2c-*` device (with `i2c-dev` loaded).
@@ -167,30 +164,16 @@ those geometry changes. This setup uses upstream **Picom 13** to animate existin
 window frames over **200 ms**, retaining the desktop's purple rounded borders.
 The animation is visual; i3 still applies the final layout immediately.
 
-With Nix and nixGL available (the same runtime used for Quickshell), install the
-upstream build in your regular Nix profile:
-
-```sh
-nix profile install nixpkgs#picom
-```
-
-Picom is managed alongside your other profile packages. Run `nix profile upgrade
-picom` to update just Picom, or `nix profile upgrade --all` to update all profile
-packages. The version validated on this machine is **v13**. Upgrades take effect when Picom restarts,
-including at your next login. Keep the Nix profile's `bin` directory before
-`/usr/bin` in `PATH`, so it takes precedence over the APT package.
-
-At login, i3 starts `control.sh picom`, which selects `picom` from `PATH` and uses nixGL
-to reach the host graphics driver. If the profile package is absent, `PATH` can
-select the distribution fallback, which keeps the theme and lockscreen but has no
-geometry animation. Only one compositor can own a display. To start manually,
+[Install the Guix Home profile](guix.md) for Picom 13 and Quickshell.
+If the profile is absent, the launcher looks on `PATH` and selects the legacy
+configuration for Mint's Picom 10. Only one compositor can own a display. To start manually,
 first stop its existing compositor, then run:
 
 ```sh
 sh "$HOME/.config/quickshell/control.sh" picom --daemon
 ```
 
-Check the selected build with `command -v picom` and `picom --version`. Plain
+Check the Guix build with `~/.guix-home/profile/bin/picom --version`. Plain
 `/usr/bin/picom --version` still reports the untouched APT version.
 
 The `animations` group in the `i3-frame` rule of `picom.conf` uses upstream's
@@ -220,7 +203,7 @@ intermediate tile positions and sizes, with no compositor rendering errors.
 ### Quickshell
 
 The default session uses Quickshell. The config in `.config/quickshell`
-was tested with **Quickshell 0.3.2** under i3/X11 and bspwm in Xephyr using `nixGL quickshell`.
+was tested with **Quickshell 0.3.2** under i3/X11 and bspwm in Xephyr.
 It uses the same Dracula colors as i3/Rofi, rounded surfaces, and the bundled
 JetBrains Mono Nerd Font. Edit `desktopTheme` in `shell.qml` for colors, sizing, and spacing.
 Symbolic and known system-status tray icons use a light treatment for contrast.
@@ -232,7 +215,7 @@ under `/usr/share/icons` or `/usr/local/share/icons`, or adjust the `XCURSOR_THE
 and `XCURSOR_PATH` pragmas at the top of `shell.qml`. Cursor changes require a
 Quickshell restart; the hand pointer over clickable buttons is intentional.
 
-Install Quickshell and nixGL separately through your Nix setup. It also needs
+Install Quickshell through [Guix Home](guix.md). It also needs
 a running **PipeWire** service for audio controls, **UPower** (`upower`) for
 battery status, and **Adwaita** (`adwaita-icon-theme`) for tray menu icons.
 It reuses the existing `i3-msg`, `rofi`, `pavucontrol`, `brightnessctl`, and
@@ -244,7 +227,7 @@ After Stow has linked the config, start it in a terminal:
 ```sh
 polybar-msg cmd quit # Only needed if Polybar is currently running.
 i3-msg 'gaps top all set 0'
-nixGL quickshell --no-duplicate
+sh ~/.config/quickshell/control.sh bar
 ```
 
 Quickshell starts automatically at login. Each monitor gets a full-width,
@@ -264,7 +247,7 @@ For the Polybar fallback, stop Quickshell, swap the commented startup lines in
 session:
 
 ```sh
-nixGL quickshell kill
+~/.guix-home/profile/bin/quickshell kill
 i3-msg 'gaps top all set 38'
 polybar --reload --config="$HOME/.config/polybar/config.ini" example
 ```
@@ -307,7 +290,7 @@ binary. Re-run the installer to update it. Missing libraries are listed rather
 than installed automatically.
 
 The launcher keeps the system Qt 5 bridge's library/plugin paths separate from
-Nix's Qt 6 Quickshell runtime. `desktop.py tray` uses Python's standard library
+Quickshell's Qt 6 runtime. `desktop.py tray` uses Python's standard library
 and `busctl` to forward legacy clicks at the icon's screen position, including
 native right-click menus which do not expose a DBusMenu handle. Existing applet
 startup commands can remain unchanged.
@@ -316,7 +299,7 @@ Quickshell reloads saved QML changes automatically. To run from the repository
 before linking it with Stow, use:
 
 ```sh
-nixGL quickshell --path "$HOME/.dotfiles/.config/quickshell" --no-duplicate
+~/.guix-home/profile/bin/quickshell --path "$HOME/.dotfiles/.config/quickshell" --no-duplicate
 ```
 
 See the [Quickshell type reference](https://quickshell.org/docs/v0.3.2/types/)
@@ -348,7 +331,7 @@ cd "$HOME/.dotfiles"
 stow --simulate --verbose --no-folding --target="$HOME" \
   --ignore='(^|/)(\.git|\.gitignore|\.agents|\.aws|\.codex)(/|$)' \
   --ignore='(^|/)(README|COPYING)\.md$' \
-  --ignore='^(docs|system|tests)(/|$)' \
+  --ignore='^(docs|guix|system|tests)(/|$)' \
   --ignore='^\.local/share/nvim(/|$)' .
 ```
 
@@ -358,7 +341,7 @@ If the preview looks correct, apply it:
 stow --verbose --no-folding --target="$HOME" \
   --ignore='(^|/)(\.git|\.gitignore|\.agents|\.aws|\.codex)(/|$)' \
   --ignore='(^|/)(README|COPYING)\.md$' \
-  --ignore='^(docs|system|tests)(/|$)' \
+  --ignore='^(docs|guix|system|tests)(/|$)' \
   --ignore='^\.local/share/nvim(/|$)' .
 ```
 
