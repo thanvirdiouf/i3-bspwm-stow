@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Hyprland (Guix Home)
+Comment=Wayland desktop with Guix Home
+Exec=/usr/local/bin/spectre-hyprland
+TryExec=/usr/local/bin/spectre-hyprland
+Type=Application

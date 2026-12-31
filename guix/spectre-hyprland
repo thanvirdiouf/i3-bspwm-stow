@@ -1,0 +1,24 @@
+#!/bin/sh
+# The stable PCI paths contain colons, which are separators in AQ_DRM_DEVICES.
+set -e
+HOME_ENVIRONMENT="$HOME/.guix-home"
+if [ ! -x "$HOME_ENVIRONMENT/profile/bin/Hyprland" ]; then
+    echo "Run ~/.dotfiles/guix/install first." >&2
+    exit 1
+fi
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}"
+. "$HOME_ENVIRONMENT/setup-environment"
+export PATH="$HOME_ENVIRONMENT/profile/bin:$HOME/.local/bin:$PATH"
+export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+if [ -z "${AQ_DRM_DEVICES:-}" ]; then
+    intel=/dev/dri/by-path/pci-0000:00:02.0-card
+    nvidia=/dev/dri/by-path/pci-0000:01:00.0-card
+    if [ -c "$intel" ] && [ -c "$nvidia" ]; then
+        export AQ_DRM_DEVICES="$(readlink -f "$intel"):$(readlink -f "$nvidia")"
+    fi
+fi
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    exec dbus-run-session -- start-hyprland --path "$HOME_ENVIRONMENT/profile/bin/Hyprland"
+fi
+exec start-hyprland --path "$HOME_ENVIRONMENT/profile/bin/Hyprland"

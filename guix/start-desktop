@@ -1,0 +1,8 @@
+#!/bin/sh
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+systemctl --user restart xdg-desktop-portal.service &
+mako &
+nm-applet --indicator &
+/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &
+swayidle -w before-sleep 'swaylock -f -c 282a36' &
+exec waybar -c "$HOME/.config/hypr/waybar.json" -s "$HOME/.config/hypr/waybar.css"

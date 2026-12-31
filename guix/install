@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run as the desktop user on Mint. Only package and session registration need root.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+if (( EUID == 0 )); then echo "Run as your regular desktop user." >&2; exit 1; fi
+if [[ -e ~/.guix-home && ! -f ~/.guix-home/files/.config/hypr/hyprland.lua ]]; then
+    echo "An existing Guix Home needs a manual merge." >&2; exit 1
+fi
+if [[ ! -e ~/.guix-home && ( -e ~/.config/hypr || -L ~/.config/hypr ) ]]; then
+    echo "Existing ~/.config/hypr found. Merge it before activation." >&2; exit 1
+fi
+sudo -v
+host=(swaylock swayidle xdg-desktop-portal-wlr)
+if ! command -v guix >/dev/null && [[ ! -x ~/.config/guix/current/bin/guix ]]; then
+    host+=(guix)
+fi
+sudo apt-get install --no-remove "${host[@]}"
+export PATH="$HOME/.config/guix/current/bin:$PATH"
+guix pull --url=https://git.guix.gnu.org/guix.git
+hash -r
+# Build and check both desktops before changing any user links.
+generation=$(guix home build --no-offload --cores=2 --max-jobs=2 home.scm)
+bin="$generation/profile/bin"
+"$bin/Hyprland" --verify-config -c "$PWD/hyprland.lua"
+"$bin/quickshell" --version
+"$bin/picom" --version
+for tool in waybar fuzzel grim slurp wl-copy mako; do test -x "$bin/$tool"; done
+guix home reconfigure home.scm
+sudo install -Dm755 spectre-hyprland /usr/local/bin/spectre-hyprland
+sudo install -Dm644 spectre-hyprland.desktop /usr/share/wayland-sessions/spectre-hyprland.desktop
+# Keep the Nix daemon and profile history. Only retire the old desktop tools.
+for tool in Hyprland quickshell picom; do
+    test "$HOME/.guix-home/profile/bin/$tool" -ef "$bin/$tool"
+done
+if command -v nix >/dev/null; then
+    entries=$(nix profile list --json | python3 -c '
+import json, sys
+profile = json.load(sys.stdin)["elements"]
+for name in ("quickshell", "picom", "nixGLDefault"):
+    if name in profile:
+        print(name)')
+    if [[ -n "$entries" ]]; then
+        mapfile -t old <<< "$entries"
+        nix profile remove "${old[@]}"
+    fi
+fi
+echo "Choose Hyprland (Guix Home) at the next login, or run spectre-hyprland from a TTY."
